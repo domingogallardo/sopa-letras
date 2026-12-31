@@ -1,24 +1,31 @@
+import sys
+
 class WordSearch:
-    def __init__(self, puzzle):
+    def __init__(self, puzzle, dictionary_file='english-words.txt'):
         self.puzzle = puzzle
+        self.dictionary = set()
+
+        try:
+            with open(dictionary_file, 'r', encoding='utf-8') as f:
+                for line in f:
+                    palabra = line.strip().upper()
+                    if palabra:
+                        self.dictionary.add(palabra)
+        except FileNotFoundError:
+            print(f"No se ha encontrado el fichero {dictionary_file}. "
+                  "La verificación de palabras no funcionará.")
 
     def is_valid_puzzle(self):
         if not self.puzzle:
             return False
-        # Comprobar que todas las filas tengan la misma longitud
         row_length = len(self.puzzle[0])
         for row in self.puzzle:
             if len(row) != row_length:
                 return False
         return True
 
-    @staticmethod
-    def meets_criteria(word):
-        """
-        Función auxiliar para determinar si una palabra cumple con el criterio.
-        En este caso: es la palabra SOL
-        """
-        return word == 'SOL'
+    def meets_criteria(self, word):
+        return word.upper() in self.dictionary
 
     def get_all_horizontal_sequences_with_positions(self, min_length=2):
         results = []
@@ -28,6 +35,7 @@ class WordSearch:
             for start_col in range(row_len):
                 for end_col in range(start_col + min_length, row_len + 1):
                     substring = row_str[start_col:end_col]
+                    print(substring)
                     if self.meets_criteria(substring):
                         results.append((substring, (row_idx, start_col), (row_idx, end_col - 1)))
         return results
@@ -39,7 +47,6 @@ class WordSearch:
 
         rows = len(self.puzzle)
         cols = len(self.puzzle[0])
-
         for col in range(cols):
             col_chars = []
             positions = []
@@ -49,7 +56,6 @@ class WordSearch:
 
             col_str = "".join(col_chars)
             col_len = len(col_str)
-
             for start in range(col_len):
                 for end in range(start + min_length, col_len + 1):
                     substring = col_str[start:end]
@@ -57,7 +63,6 @@ class WordSearch:
                         start_pos = positions[start]
                         end_pos = positions[end - 1]
                         results.append((substring, start_pos, end_pos))
-
         return results
 
     def get_all_diagonal_sequences_tl_br_with_positions(self, min_length=2):
@@ -145,3 +150,34 @@ class WordSearch:
                         results.append((substring, start_pos, end_pos))
 
         return results
+
+def main():
+    if len(sys.argv) < 3:
+        print("Uso: python wordsearch.py fichero_sopa fichero_diccionario")
+        sys.exit(1)
+
+    puzzle_file = sys.argv[1]
+    dictionary_file = sys.argv[2]
+
+    # Leemos la sopa de letras desde el fichero de texto
+    puzzle = []
+    with open(puzzle_file, 'r', encoding='utf-8') as f:
+        for line in f:
+            puzzle.append(list(line.strip()))
+
+    # Creamos la instancia de WordSearch con la sopa y el diccionario
+    ws = WordSearch(puzzle, dictionary_file)
+
+    # Obtenemos todas las secuencias válidas
+    found_words = []
+    found_words.extend(ws.get_all_horizontal_sequences_with_positions(min_length=3))
+    found_words.extend(ws.get_all_vertical_sequences_with_positions(min_length=3))
+    found_words.extend(ws.get_all_diagonal_sequences_tl_br_with_positions(min_length=3))
+    found_words.extend(ws.get_all_diagonal_sequences_tr_bl_with_positions(min_length=3))
+
+    # Imprimimos las palabras encontradas junto a sus posiciones
+    for word, start_pos, end_pos in found_words:
+        print(f"{word} se ha encontrado desde {start_pos} hasta {end_pos}")
+
+if __name__ == "__main__":
+    main()
